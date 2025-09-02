@@ -1,0 +1,54 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © Piro04
+
+//@version=6
+strategy("Range QM Strategy H1", overlay=true, margin_long=100, margin_short=100, initial_capital=10000)
+
+// ===== PARAMETRI =====
+maxBarsLookback = 100
+fibLevelEntry = 0.71
+
+// ===== VARIABILI =====
+var float rangeHigh = na
+var float rangeLow = na
+var string rangeType = ""  // "bull" o "bear"
+var bool foundRange = false
+var float fibEntry = na
+
+// ===== FUNZIONE PER QM =====
+f_isQM(c1High, c2High, c3High, c1Low, c2Low, c3Low) =>
+    qmBull = c2High > c1High and c2High > c3High  // QM rialzista
+    qmBear = c2Low < c1Low and c2Low < c3Low     // QM ribassista
+    [qmBull, qmBear]
+
+// ===== IDENTIFICAZIONE RANGE =====
+foundRange := false
+for i = 2 to maxBarsLookback-1
+    [qh, qb] = f_isQM(high[i+1], high[i], high[i-1], low[i+1], low[i], low[i-1])
+    if qh or qb
+        rangeHigh := math.max(high[i+1], high[i], high[i-1])
+        rangeLow := math.min(low[i+1], low[i], low[i-1])
+        rangeType := qh ? "bull" : "bear"
+        foundRange := true
+        break
+
+// ===== DISEGNO RANGE =====
+if foundRange
+    box.new(left=bar_index-maxBarsLookback, right=bar_index, top=rangeHigh, bottom=rangeLow, border_color=color.new(color.blue,0), bgcolor=color.new(color.blue,80))
+
+// ===== FIBONACCI =====
+if foundRange
+    fibTop = rangeType == "bull" ? rangeLow : rangeHigh
+    fibBottom = rangeType == "bull" ? rangeHigh : rangeLow
+    fibEntry := fibTop + (fibBottom - fibTop) * fibLevelEntry
+    line.new(bar_index-1, fibTop, bar_index, fibBottom, color=color.orange, width=2)
+    label.new(bar_index, fibEntry, text="Entry", style=label.style_label_down, color=color.green, textcolor=color.white)
+
+// ===== STRATEGY ENTRY / EXIT =====
+if foundRange
+    if rangeType == "bull"
+        strategy.entry("Long", strategy.long, limit=fibEntry)
+        strategy.exit("TP/SL", "Long", stop=rangeLow, limit=rangeHigh)
+    else
+        strategy.entry("Short", strategy.short, limit=fibEntry)
+        strategy.exit("TP/SL", "Short", stop=rangeHigh, limit=rangeLow)
