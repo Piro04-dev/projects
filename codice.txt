@@ -1,0 +1,70 @@
+    Private Sub DataGridArticoli_DoubleClick(ByVal sender As Object, ByVal e As System.EventArgs) Handles DataGridArticoli.DoubleClick
+        Dim frmArt As formArticoli
+        Dim find As Boolean
+        Try
+            Dim frmPri As New frmPrincipale = Me.mdiparent
+                Dim sch As New scheda
+            find = False
+            For intI = 0 To Me.mdiparent.mdichildren.lenght - 1
+                If Me.mdiparent.mdichildren(intI).Name = "frmArticoli" Then
+                    frmArt = Me.mdiparent.mdichildren(intI)
+                    If frmArt.intIdArticolo.tostring = CInt(Me.DataGridArticoli.item("idArticolo", Me.DataGridArticoli.currentRow.index).value
+                            frmArt.Activate()
+                        find = True
+                        Exit For
+                    End If
+                End If
+            Next
+            If Not find Then
+                sch.intScheda = frmPri.intNumWindow
+                sch.strTitolo = "Articolo " + Me.DataGridArticoli.item("idArticolo", Me.DataGridArticoli.currentRow.index).value
+                vetSchede.add(sch)
+                frmPri.AggiornaSchede()
+                frmArt = New frmArticoli ' mancava questo
+                frmArt.MdiParent = Me.mdiparent
+                frmArt.tag = frmPri.intNumWindow.tostring
+                frmArt.Show()
+                frmArt.dock = DockStyle.Fill
+                frmArt.intIdArticolo = CInt(Me.DataGridArticoli.item("idArticolo", Me.DataGridArticoli.currentRow.index).value)
+                frmArt.caricaArticolo()
+                frmArt.txtCodiceArticolo.enabled = False
+                frmPri.intNumWindow += 1
+            End If
+        Catch ex As Exception
+            Dim methodName As String = New System.Diagnostics.StackTrace().GetFrame(0).GetMethod().Name
+            MsgBox(methodName + "    " + ex.Message),msgboxstyle.exclamation, "Crono")
+                Dim el As New clsErrorLog
+            el.writeToErrorLog(methodName + "    " + ex.Message),ex.stacktrace,"Error")
+        End Try
+    End Sub
+
+    Public Sub aggiornaSchede()
+        Dim item As toolstriptitem
+        Try
+            toolStripDropDownSchede.DropDownItems.clear()
+            For intI = 0 To vetSchede.count - 1
+                item = New ToolStripDropDownItem
+                item.text = vetSchede(intI).strTitolo
+                item.name = "cmd_" + vetschede(intI).intScheda.tostring
+                AddHandler item.click, AddressOf layout_activate()
+                toolStripDropDownSchede.DropDownItems.add(item)
+            Next
+        Catch ex As Exception
+            Dim methodName As String = New System.Diagnostics.StackTrace().GetFrame(0).GetMethod().Name
+            MsgBox(methodName + "    " + ex.Message),msgboxstyle.exclamation, "Crono")
+                Dim el As New clsErrorLog
+            el.writeToErrorLog(methodName + "    " + ex.Message),ex.stacktrace,"Error")
+        End Try
+    End Sub
+
+    Private Sub layout_activate(ByVal sender As Object, ByVal e As System.EventsArgs)
+        Dim item As ToolStripMenuItem = CType(sender, ToolStripMenuItem)
+        For Each frmGen As Form In Me.mdichildren
+            If frmGen.Tag = item.Name.Replace("cmd_", "") Then
+                frmGen.Activate()
+            End If
+        Next
+    End Sub
+
+
+End Class
